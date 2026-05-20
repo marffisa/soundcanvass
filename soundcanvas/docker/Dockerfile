@@ -31,7 +31,12 @@ RUN a2enmod rewrite
 # Копируем конфиг виртуального хоста Apache.
 # Он настраивает DocumentRoot и SetEnv для переменных БД.
 # ----------------------------------------------------------
-COPY apache.conf /etc/apache2/sites-available/000-default.conf
+# Build context is soundcanvas/ (rootDirectory), so paths are relative to it
+COPY docker/apache.conf /etc/apache2/sites-available/000-default.conf
+
+# Copy application source code into the image
+COPY public/ /var/www/html/
+COPY src/ /var/www/src/
 
 # ----------------------------------------------------------
 # Создаём папку для загрузок и выдаём права www-data.
@@ -39,5 +44,11 @@ COPY apache.conf /etc/apache2/sites-available/000-default.conf
 # Без этого move_uploaded_file() будет падать с ошибкой.
 # ----------------------------------------------------------
 RUN mkdir -p /var/www/html/uploads/collages \
-    && chown -R www-data:www-data /var/www/html/uploads \
+    && chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html/uploads
+
+# Configure Apache to listen on Railway's dynamic PORT
+RUN sed -i 's/Listen 80/Listen ${PORT}/g' /etc/apache2/ports.conf
+
+# At startup: update VirtualHost port to $PORT, then start Apache
+CMD ["sh", "-c", "sed -i \"s/\\*:80/*:${PORT:-80}/g\" /etc/apache2/sites-available/000-default.conf && apache2-foreground"]
