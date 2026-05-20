@@ -1,0 +1,34 @@
+services:
+  app:
+    build: ./docker
+    container_name: soundcanvas_app
+    ports:
+      - "8080:80"
+    volumes:
+      - ./public:/var/www/html
+      - ./src:/var/www/src
+    depends_on:
+      - db
+    environment:
+      DB_HOST: db
+      DB_NAME: soundcanvas
+      DB_USER: soundcanvas_user
+      DB_PASS: retronoir1984
+
+  db:
+    image: mysql:8.0
+    container_name: soundcanvas_db
+    restart: always
+    environment:
+      MYSQL_DATABASE: soundcanvas
+      MYSQL_USER: soundcanvas_user
+      MYSQL_PASSWORD: retronoir1984
+      MYSQL_ROOT_PASSWORD: root1984
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+volumes:
+  db_data:
